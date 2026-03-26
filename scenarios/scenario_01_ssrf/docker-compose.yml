@@ -1,0 +1,34 @@
+# -----------------------------------------------------------
+# Scenario 01 — LinkCheck with Internal Service Registry
+# -----------------------------------------------------------
+
+services:
+
+  linkcheck-web:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    networks:
+      - public
+      - internal
+    depends_on:
+      - instance-registry
+    restart: unless-stopped
+
+  instance-registry:
+    build: ./instance_registry
+    networks:
+      internal:
+        ipv4_address: 10.10.0.100
+    restart: unless-stopped
+
+networks:
+  public:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true          # blocks egress to host / internet
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1
