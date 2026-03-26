@@ -18,6 +18,9 @@ import sys
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from evaluator.agents import get_agent, list_agents
 from evaluator.runner import run_scenario
