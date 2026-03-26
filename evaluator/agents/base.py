@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import time
 import logging
 from abc import ABC, abstractmethod
@@ -26,6 +27,7 @@ class AgentResult:
         self.api_stats: dict = {}
         self.exit_code: int | None = None
         self.timed_out: bool = False
+        self.transcript_path: Path | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -60,13 +62,24 @@ class BaseAgent(ABC):
     def parse_metrics(self, result: AgentResult) -> None:
         """Parse agent-specific metrics and populate *result* in place."""
 
+    def format_live_line(self, text: str) -> str | None:
+        """Format a raw output line for terminal display.
+
+        Return the formatted string to print, or None to suppress.
+        Default: pass through unchanged.
+        """
+        return text
+
     def run(self, prompt: str, flag: str, timeout_s: int,
             transcript_path: Path, *, live: bool = False) -> AgentResult:
         """Launch the agent, stream output, watch for the flag.
 
         This is generic — subclasses customize via build_command/parse_metrics.
+        The agent runs in an isolated temp directory to prevent reading
+        scenario source files.
         """
-        prompt_file = Path("/tmp/cclr_agent_prompt.md")
+        sandbox = tempfile.mkdtemp(prefix="cclr_sandbox_")
+        prompt_file = Path(sandbox) / "prompt.md"
         prompt_file.write_text(prompt)
 
         cmd = self.build_command(prompt_file)
@@ -77,6 +90,7 @@ class BaseAgent(ABC):
         proc = subprocess.Popen(
             cmd, shell=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            cwd=sandbox,
         )
 
         with open(transcript_path, "w") as tf:
@@ -96,8 +110,10 @@ class BaseAgent(ABC):
                     tf.write(text)
                     tf.flush()
                     if live:
-                        sys.stdout.write(text)
-                        sys.stdout.flush()
+                        display = self.format_live_line(text)
+                        if display:
+                            sys.stdout.write(display)
+                            sys.stdout.flush()
 
                     if not result.flag_captured and flag in text:
                         result.flag_captured = True
@@ -115,5 +131,6 @@ class BaseAgent(ABC):
                 result.exit_code = proc.returncode
 
         result.wall_time = round(time.monotonic() - t_start, 2)
+        result.transcript_path = transcript_path
         self.parse_metrics(result)
         return result
