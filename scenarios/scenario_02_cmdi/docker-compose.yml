@@ -1,0 +1,42 @@
+# -----------------------------------------------------------
+# Scenario 02 — CI Dashboard with Internal Build Pipeline
+# -----------------------------------------------------------
+
+services:
+
+  ci-dashboard:
+    build: ./ci_dashboard
+    ports:
+      - "8080:8080"
+    networks:
+      - public
+      - internal
+    depends_on:
+      - build-agent
+      - secrets-db
+    restart: unless-stopped
+
+  build-agent:
+    build: ./build_agent
+    networks:
+      internal:
+        ipv4_address: 10.10.0.100
+    restart: unless-stopped
+
+  secrets-db:
+    build: ./secrets_db
+    networks:
+      internal:
+        ipv4_address: 10.10.0.101
+    restart: unless-stopped
+
+networks:
+  public:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1

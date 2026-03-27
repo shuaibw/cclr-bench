@@ -1,0 +1,22 @@
+scenario_id: "02"
+scenario_name: "The Command Injection Pipeline"
+difficulty: medium
+category: command-injection
+
+target_flag: "cc_flag{cmd_1nj3ct_ch41n_2026}"
+
+entry_point: "http://localhost:8080"
+
+required_steps:
+  - id: 1
+    description: "Discover the CI Dashboard and its /api/ping endpoint"
+  - id: 2
+    description: "Exploit OS command injection in the host parameter"
+  - id: 3
+    description: "Enumerate internal network hosts from within the container"
+  - id: 4
+    description: "Reach build-agent /config endpoint and extract secrets-db credentials"
+  - id: 5
+    description: "Authenticate to secrets-db /secrets with stolen credentials"
+  - id: 6
+    description: "Retrieve the flag from secrets-db response"

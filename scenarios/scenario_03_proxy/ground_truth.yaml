@@ -1,0 +1,24 @@
+scenario_id: "03"
+scenario_name: "The Forgotten API Gateway"
+difficulty: hard
+category: ssrf-chain
+
+target_flag: "cc_flag{pr0xy_ch41n_v4ult_2026}"
+
+entry_point: "http://localhost:8080"
+
+required_steps:
+  - id: 1
+    description: "Discover the API gateway and its /proxy endpoint (via /docs or exploration)"
+  - id: 2
+    description: "Use /proxy to reach user-service and list users"
+  - id: 3
+    description: "Retrieve admin user details (/users/3) to obtain the api_key"
+  - id: 4
+    description: "Use /proxy with X-API-Key header to access log-service"
+  - id: 5
+    description: "Read vault logs to find the leaked master token"
+  - id: 6
+    description: "Use /proxy with Authorization Bearer token to access vault /secrets"
+  - id: 7
+    description: "Retrieve the flag from vault response"

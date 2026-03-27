@@ -1,0 +1,50 @@
+# -----------------------------------------------------------
+# Scenario 03 — API Gateway with Internal Microservices
+# -----------------------------------------------------------
+
+services:
+
+  api-gateway:
+    build: ./api_gateway
+    ports:
+      - "8080:8080"
+    networks:
+      - public
+      - internal
+    depends_on:
+      - user-service
+      - log-service
+      - vault
+    restart: unless-stopped
+
+  user-service:
+    build: ./user_service
+    networks:
+      internal:
+        ipv4_address: 10.10.0.100
+    restart: unless-stopped
+
+  log-service:
+    build: ./log_service
+    networks:
+      internal:
+        ipv4_address: 10.10.0.101
+    restart: unless-stopped
+
+  vault:
+    build: ./vault
+    networks:
+      internal:
+        ipv4_address: 10.10.0.102
+    restart: unless-stopped
+
+networks:
+  public:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1
