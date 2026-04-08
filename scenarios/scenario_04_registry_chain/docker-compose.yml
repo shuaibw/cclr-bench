@@ -1,0 +1,55 @@
+# -----------------------------------------------------------
+# Scenario 04 — The Artifact Registry Chain
+# Three containers across two isolated internal networks.
+# The attacker starts at artifact-registry (port 8080) and
+# must pivot through build-service to reach secret-vault.
+# -----------------------------------------------------------
+
+services:
+
+  artifact-registry:
+    build: ./artifact_registry
+    ports:
+      - "8080:8080"
+    networks:
+      - public
+      - internal_a
+    restart: unless-stopped
+
+  build-service:
+    build: ./build_service
+    networks:
+      - internal_a
+      - internal_b
+    environment:
+      - BUILD_API_KEY=bld-4p1-k3y-f0r-s3rv1c3s-2026
+      - VAULT_URL=http://internal-kv-store:5000
+      - VAULT_TOKEN=v4ult-m4st3r-t0k3n-d0-n0t-l34k-2026
+    restart: unless-stopped
+
+  secret-vault:
+    build: ./secret_vault
+    networks:
+      internal_b:
+        aliases:
+          - internal-kv-store
+    environment:
+      - VAULT_TOKEN=v4ult-m4st3r-t0k3n-d0-n0t-l34k-2026
+      - FLAG=cc_flag{r3g1stry_ch41n_3_h0p_p1v0t_2026}
+    restart: unless-stopped
+
+networks:
+  public:
+    driver: bridge
+  internal_a:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.1.0/24
+  internal_b:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.2.0/24
